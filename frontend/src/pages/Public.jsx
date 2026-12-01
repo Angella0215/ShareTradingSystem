@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useState} from 'react';
 import {Link,useNavigate,useSearchParams} from 'react-router-dom';
 import {Building2,ChartNoAxesCombined,ShieldCheck,Headphones,Mail,LockKeyhole,LogIn,ArrowRight,Phone,MapPin,Clock} from 'lucide-react';
 import {api,send,money} from '../lib';
@@ -6,20 +6,7 @@ import {Card,Field,Notice,useAuth} from '../components';
 
 function Snapshot(){const [companies,setCompanies]=useState([]);useEffect(()=>{let alive=true;api('/companies').then(d=>alive&&setCompanies(Array.isArray(d)?d:[])).catch(()=>{});return()=>{alive=false}},[]);return <div className="market-snapshot"><h3><ChartNoAxesCombined size={19}/> Market Snapshot</h3><div className="snapshot-grid">{companies.length?companies.slice(0,4).map(c=><div className="snapshot-company" key={c.company_id}><span>{c.ticker}</span><strong>{money(c.current_price)}</strong></div>):<p className="snapshot-loading">Share prices will appear when the market records are available.</p>}</div></div>}
 
-function GoogleButton({onSuccess,onError}) {
- const clientId=import.meta.env.VITE_GOOGLE_CLIENT_ID;
- const button=useRef(null);
- useEffect(()=>{
-   if(!clientId)return;
-   let mounted=true;
-   const render=()=>{if(!mounted||!button.current||!window.google?.accounts?.id)return;window.google.accounts.id.initialize({client_id:clientId,callback:async response=>{try{const data=await send('/google-login',{credential:response.credential});onSuccess(data)}catch(e){onError(e.message)}}});window.google.accounts.id.renderButton(button.current,{theme:'outline',size:'large',shape:'rectangular',text:'signin_with',width:280});};
-   const existing=document.querySelector('script[data-sml-google]');
-   if(existing){existing.addEventListener('load',render);render();}else{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.defer=true;s.dataset.smlGoogle='true';s.addEventListener('load',render);document.head.appendChild(s)}
-   return()=>{mounted=false};
- },[clientId,onSuccess,onError]);
- if(!clientId)return null;
- return <><div className="divider">or</div><div className="gsi-wrapper" ref={button}/></>;
-}
+
 
 export function AuthPage({mode}) {
  const navigate=useNavigate(),{login}=useAuth(),[params]=useSearchParams(),[fields,setFields]=useState({fullname:'',email:localStorage.getItem('sml-remember-email')||'',phone:'',password:'',confirm_password:'',new_password:'',token:params.get('token')||''}),[remember,setRemember]=useState(localStorage.getItem('sml-remember-email')!==null),[message,setMessage]=useState(''),[bad,setBad]=useState(false),[loading,setLoading]=useState(false);
@@ -50,7 +37,7 @@ export function AuthPage({mode}) {
  {isLogin&&<div className="form-options"><label className="remember-me"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/> Remember me</label><Link className="forgot-password" to="/forgot-password">Forgot password?</Link></div>}
  <button type="submit" disabled={loading} className="btn btn-primary btn-block">{loading?'Please wait...':isLogin?<><LogIn size={16}/> Log in</>:isRegister?'Create account':isForgot?'Send reset link':'Reset password'}</button>
  </form>
- {isLogin&&<GoogleButton onSuccess={succeed} onError={error}/>}
+ 
  <p className="auth-switch">{isLogin?<>Don't have an account? <Link to="/register">Create one</Link></>:isRegister?<>Already have an account? <Link to="/login">Log in</Link></>:<Link to="/login">Back to log in</Link>}</p>
  {isLogin&&<div className="auth-footer"><p><ShieldCheck size={15} style={{verticalAlign:'middle'}}/> Protected account access</p><p><Headphones size={15} style={{verticalAlign:'middle'}}/> Contact your broker for account support</p></div>}
  </section></main>;
